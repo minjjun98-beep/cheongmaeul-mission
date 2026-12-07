@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 제18기 청마을톡 12월 미션: 수련마을 실내 모니터링 & 컵케이크 재료 찾기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cream-bg: #FDF8F2;
+            --red-velvet: #9B2226;
+            --red-velvet-light: #FCEEEA;
+            --pine-green: #2D6A4F;
+            --pine-green-light: #E8F3EE;
+            --gold-accent: #D97706;
+        }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--cream-bg);
+            color: #2B211E;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        .red-velvet-bg { background-color: var(--red-velvet); }
+        .red-velvet-text { color: var(--red-velvet); }
+        .pine-green-bg { background-color: var(--pine-green); }
+        .pine-green-text { color: var(--pine-green); }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120px) rotate(360deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: floatParticle 1.2s ease-out forwards;
+        }
+
+        /* Custom scrollbar hiding for horizontal tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- 상단 고정 헤더 & 재료 인벤토리 바 -->
+    <header class="sticky top-0 z-40 bg-[#FDF8F2]/95 backdrop-blur-md border-b border-amber-200/80 shadow-sm">
+        <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <div>
+                    <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-[#9B2226] mb-0.5">
+                        대전청소년수련마을 · 제18기 청마을톡
+                    </span>
+                    <h1 class="font-jua text-lg sm:text-xl text-[#2B211E] leading-tight">
+                        🧁 12월 실내 모니터링 & 재료 찾기
+                    </h1>
+                </div>
+                <div class="flex items-center bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 shadow-inner">
+                    <span class="text-xs text-stone-500 mr-1.5 shrink-0">위원명</span>
+                    <input id="participantName" type="text" placeholder="이름 입력" maxlength="10"
+                        class="w-20 text-sm font-bold text-[#9B2226] focus:outline-none bg-transparent placeholder:font-normal placeholder:text-stone-300" />
+                </div>
+            </div>
+
+            <!-- 실시간 획득 재료 인벤토리 바 -->
+            <div class="bg-white rounded-2xl p-2 border border-amber-200/90 shadow-xs">
+                <div class="flex items-center justify-between text-[11px] text-stone-500 px-1 mb-1.5">
+                    <span class="font-semibold text-[#2D6A4F]">🎒 내 컵케이크 재료 가방</span>
+                    <span id="inventoryCount" class="font-bold text-[#9B2226]">0 / 5 획득</span>
+                </div>
+                <div id="inventoryBar" class="grid grid-cols-5 gap-1.5">
+                    <!-- JS로 렌더링 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 4개 실내 코스 + 최종 결과 탭 네비게이션 -->
+        <nav class="max-w-lg mx-auto px-3 pb-2 overflow-x-auto no-scrollbar">
+            <div id="courseTabs" class="flex space-x-1.5 min-w-max">
+                <!-- JS로 렌더링 -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="max-w-lg mx-auto px-4 pt-4">
+        <!-- 인솔 안내 배너 -->
+        <div class="bg-[#E8F3EE] border border-[#2D6A4F]/20 rounded-2xl p-3 mb-4 flex items-start gap-2.5">
+            <span class="text-xl mt-0.5">🧭</span>
+            <div class="text-xs text-[#1B4332] leading-relaxed">
+                <strong class="font-bold">지도사 동행 4코스 실내 투어:</strong> 각 구역을 함께 둘러보며 청소년의 시선으로 점수를 매기고 의견을 남겨주세요. 코스를 완료할 때마다 베이킹 재료가 열립니다!
+            </div>
+        </div>
+
+        <!-- 동적 화면 컨테이너 (코스 화면 또는 최종 리포트/레시피 화면) -->
+        <div id="mainContent"></div>
+    </main>
+
+    <!-- 하단 플로팅 매의 눈 보너스 미션 & 리포트 버튼 -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-amber-200 px-4 py-2.5 shadow-lg">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+            <button id="bonusToggleBtn" onclick="toggleBonusMission()"
+                class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 text-xs font-bold transition-all active:scale-95">
+                <!-- JS 상태 업데이트 -->
+            </button>
+            <button onclick="switchTab('summary')"
+                class="py-2.5 px-4 rounded-xl bg-[#9B2226] text-white text-xs font-bold shadow-md hover:bg-[#7F1D1D] transition-all active:scale-95 flex items-center gap-1.5 shrink-0">
+                <span>📋 결과·레시피</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 재료 획득 축하 모달 -->
+    <div id="rewardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-amber-300 animate-pop">
+            <div id="modalEmoji" class="text-6xl mb-3">🧁</div>
+            <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">
+                미션 클리어! 재료 획득
+            </span>
+            <h3 id="modalTitle" class="font-jua text-2xl text-[#9B2226] mb-1">레드벨벳 시트 & 용기</h3>
+            <p id="modalDesc" class="text-sm text-stone-600 mb-5 leading-relaxed">
+                로비·안내·게시판 점검을 완료해 컵케이크의 기본 베이스를 얻었습니다!
+            </p>
+            <button onclick="closeRewardModal()"
+                class="w-full py-3 rounded-xl bg-[#2D6A4F] text-white font-bold text-sm shadow-md active:scale-95 transition">
+                확인 및 다음 코스로 이동 →
+            </button>
+        </div>
+    </div>
+
+    <!-- 토스트 메시지 박스 -->
+    <div id="toastBox" class="fixed top-36 inset-x-0 z-50 flex justify-center pointer-events-none opacity-0 transition-opacity duration-300">
+        <div id="toastText" class="bg-stone-800/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+            알림 메시지
+        </div>
+    </div>
+
+    <script>
+        // 4개 실내 모니터링 코스 데이터 정의
+        const COURSES = [
+            {
+                id: 0,
+                code: '1코스',
+                name: '로비·안내·게시판',
+                subtitle: '첫인상, 길 찾기 안내 및 제19기 모집 홍보',
+                rewardName: '레드벨벳 시트 & 용기',
+                rewardShort: '시트·용기',
+                rewardIcon: '🍰',
+                rewardDesc: '로비·안내·게시판 점검과 포스터 부착 인증을 마쳐 촉촉한 레드벨벳 시트와 케이크 용기를 획득했습니다!',
+                questions: [
+                    {
+                        id: 'q1_1',
+                        title: '길 찾기 직관성',
+                        text: '수련마을에 처음 온 친구도 지도나 안내 표지판만 보고 생활관·강당·화장실을 헤매지 않고 찾을 수 있다.'
+                    },
+                    {
+                        id: 'q1_2',
+                        title: '제19기 모집 포스터 부착 완료',
+                        text: '로비·복도 게시판에 프로그램 안내물과 제19기 청마을톡 모집 포스터가 눈에 잘 띄는 위치에 깔끔하게 붙어 있다.'
+                    },
+                    {
+                        id: 'q1_3',
+                        title: '건의함·QR 소통 창구',
+                        text: '이용 중 불편한 점이나 바라는 점을 청소년이 직접 남길 수 있는 건의함이나 QR 설문 안내가 잘 보이는 곳에 있다.'
+                    }
+                ],
+                placeholder: '예: 1층 로비 게시판 중앙에 19기 포스터 부착 완료! 안내판 글씨가 조금 작아요.'
+            },
+            {
+                id: 1,
+                code: '2코스',
+                name: '식당 및 실내 위생공간',
+                subtitle: '급식 배식 동선, 손 씻기 및 화장실 청결',
+                rewardName: '촉촉한 시럽',
+                rewardShort: '시럽',
+                rewardIcon: '💧',
+                rewardDesc: '식당과 실내 위생공간 점검을 완료해 레드벨벳 시트를 촉촉하게 만들어줄 달콤한 시럽을 획득했습니다!',
+                questions: [
+                    {
+                        id: 'q2_1',
+                        title: '식탁·배식 동선',
+                        text: '식탁·의자·식판 반납구 주변이 청결하고, 많은 인원이 한꺼번에 움직여도 배식 줄과 이동 동선이 엉키지 않는다.'
+                    },
+                    {
+                        id: 'q2_2',
+                        title: '손 씻기 세면대(비누·물기)',
+                        text: '식사 전 손을 씻을 수 있는 세면대(비누 비치 여부)와 정수기 주변 물기·청결 상태가 잘 관리되고 있다.'
+                    },
+                    {
+                        id: 'q2_3',
+                        title: '화장실·샤워실 청결·비품',
+                        text: '실내 화장실과 샤워실에 휴지·비누 등 기본 비품이 충분히 채워져 있고, 배수나 환기(냄새·습기)가 원활하다.'
+                    }
+                ],
+                placeholder: '예: 식당 입구 세면대 비누는 잘 채워져 있으나 바닥 물기 닦는 매트가 있으면 좋겠어요.'
+            },
+            {
+                id: 2,
+                code: '3코스',
+                name: '프로그램실·복도',
+                subtitle: '활동 공간 쾌적성, 휴식 편의 및 접근성',
+                rewardName: '생크림 & 녹차크림',
+                rewardShort: '생크림',
+                rewardIcon: '🍦',
+                rewardDesc: '프로그램실과 복도 점검을 완료해 부드러운 생크림과 트리 장식용 녹차크림 재료를 획득했습니다!',
+                questions: [
+                    {
+                        id: 'q3_1',
+                        title: '냉·난방 및 조명·환기',
+                        text: '프로그램실과 복도의 냉·난방 온도, 실내 조명 밝기, 환기 상태가 청소년이 활동하기에 쾌적하게 유지되고 있다.'
+                    },
+                    {
+                        id: 'q3_2',
+                        title: '쉼 공간 및 콘센트 편의',
+                        text: '쉬는 시간이나 대기 시간에 편하게 머물 수 있는 휴게 의자·테이블과 충전용 콘센트 위치가 적절하다.'
+                    },
+                    {
+                        id: 'q3_3',
+                        title: '배리어프리 경사로·통로',
+                        text: '휠체어를 타거나 목발을 짚은 친구, 짐을 든 친구도 걸림 없이 이동할 수 있도록 경사로와 넓은 통로가 확보되어 있다.'
+                    }
+                ],
+                placeholder: '예: 프로그램실 뒤쪽 콘센트에 안전커버가 씌워져 있어 안전하고 난방이 따뜻해요.'
+            },
+            {
+                id: 3,
+                code: '4코스',
+                name: '생활관 숙박공간',
+                subtitle: '객실 청결, 사생활 보호 및 비상 안전 설비',
+                rewardName: '데코 3종 세트',
+                rewardShort: '데코3종',
+                rewardIcon: '✨',
+                rewardDesc: '생활관 숙박공간 점검을 완료해 크림펜, 눈꽃스프링클, 엠엔엠즈/샤이니볼 데코 세트를 획득했습니다!',
+                questions: [
+                    {
+                        id: 'q4_1',
+                        title: '침구·바닥 청결',
+                        text: '침구류(이불·베개)나 바닥, 수납장 내부에 먼지·얼룩·냄새 없이 바로 눕고 싶을 만큼 쾌적하다.'
+                    },
+                    {
+                        id: 'q4_2',
+                        title: '잠금장치·커튼 사생활 보호',
+                        text: '1층 객실이나 복도 쪽 창문 커튼·블라인드와 문 잠금장치 등 외부 시선을 가릴 수 있는 사생활 보호 장치가 잘 갖춰져 있다.'
+                    },
+                    {
+                        id: 'q4_3',
+                        title: '비상구·소화기·완강기 시인성',
+                        text: '불이 나거나 위급할 때를 대비해 비상구 유도등, 소화기, 완강기 위치와 대피 안내도가 청소년 눈높이에서 한눈에 잘 보인다.'
+                    }
+                ],
+                placeholder: '예: 생활관 복도 소화기 위치 표지판이 눈에 잘 띄고, 창문 블라인드 작동이 잘 됩니다.'
+            }
+        ];
+
+        // 앱 상태 관리
+        const state = {
+            activeTab: 0, // 0~3: 코스, 'summary': 결과 및 레시피
+            participantName: '',
+            selectedRecipe: 'santa', // 'santa' | 'tree'
+            bonusUnlocked: false,
+            courses: COURSES.map(c => ({
+                completed: false,
+                ratings: {}, // { qId: 1..5 }
+                feedback: '',
+                photoDataUrl: null,
+                photoName: ''
+            }))
+        };
+
+        // 초기화 및 로컬스토리지 복원
+        function initApp() {
+            try {
+                const saved = localStorage.getItem('cheongmaeultalk_dec_2026');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.participantName) state.participantName = parsed.participantName;
+                    if (parsed.selectedRecipe) state.selectedRecipe = parsed.selectedRecipe;
+                    if (typeof parsed.bonusUnlocked === 'boolean') state.bonusUnlocked = parsed.bonusUnlocked;
+                    if (Array.isArray(parsed.courses) && parsed.courses.length === 4) {
+                        state.courses = parsed.courses;
+                    }
+                }
+            } catch (e) {
+                console.warn('저장된 데이터 불러오기 실패:', e);
+            }
+
+            const nameInput = document.getElementById('participantName');
+            nameInput.value = state.participantName;
+            nameInput.addEventListener('input', (e) => {
+                state.participantName = e.target.value.trim();
+                saveState();
+            });
+
+            renderAll();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('cheongmaeultalk_dec_2026', JSON.stringify(state));
+            } catch (e) {
+                // 사진 용량이 클 경우 사진 제외하고 저장
+                try {
+                    const liteState = {
+                        ...state,
+                        courses: state.courses.map(c => ({ ...c, photoDataUrl: null }))
+                    };
+                    localStorage.setItem('cheongmaeultalk_dec_2026', JSON.stringify(liteState));
+                } catch (err) {
+                    console.warn('로컬 저장 한도 초과');
+                }
+            }
+        }
+
+        function renderAll() {
+            renderInventoryBar();
+            renderTabs();
+            renderBonusButton();
+            renderMainContent();
+        }
+
+        // 상단 재료 인벤토리 렌더링
+        function renderInventoryBar() {
+            const bar = document.getElementById('inventoryBar');
+            const countEl = document.getElementById('inventoryCount');
+
+            const items = [
+                ...COURSES.map((c, idx) => ({
+                    icon: c.rewardIcon,
+                    label: c.rewardShort,
+                    unlocked: state.courses[idx].completed
+                })),
+                {
+                    icon: '🎀',
+                    label: '보너스토핑',
+                    unlocked: state.bonusUnlocked
+                }
+            ];
+
+            const unlockedCount = items.filter(i => i.unlocked).length;
+            countEl.textContent = `${unlockedCount} / 5 획득`;
+
+            bar.innerHTML = items.map(item => `
+                <div class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border transition-all ${
+                    item.unlocked
+                        ? 'bg-[#FCEEEA] border-[#9B2226]/40 text-[#9B2226] shadow-2xs'
+                        : 'bg-stone-50 border-stone-200/80 text-stone-400 opacity-65'
+                }">
+                    <span class="text-base leading-none mb-1 ${item.unlocked ? '' : 'grayscale'}">${item.icon}</span>
+                    <span class="text-[10px] font-bold tracking-tighter truncate w-full text-center">
+                        ${item.unlocked ? item.label : '미획득'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // 상단 코스 탭 렌더링
+        function renderTabs() {
+            const tabsEl = document.getElementById('courseTabs');
+            const courseButtons = COURSES.map((c, idx) => {
+                const isActive = state.activeTab === idx;
+                const isDone = state.courses[idx].completed;
+                return `
+                    <button onclick="switchTab(${idx})"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all border ${
+                            isActive
+                                ? 'bg-[#2D6A4F] text-white border-[#2D6A4F] shadow-xs'
+                                : isDone
+                                    ? 'bg-[#E8F3EE] text-[#2D6A4F] border-[#2D6A4F]/30'
+                                    : 'bg-white text-stone-600 border-stone-200'
+                        }">
+                        <span>${isDone ? '✅' : c.rewardIcon}</span>
+                        <span>${c.code}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const isSummaryActive = state.activeTab === 'summary';
+            const summaryButton = `
+                <button onclick="switchTab('summary')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all border ${
+                        isSummaryActive
+                            ? 'bg-[#9B2226] text-white border-[#9B2226] shadow-xs'
+                            : 'bg-amber-50 text-[#9B2226] border-amber-300'
+                    }">
+                    <span>🎂 레시피·제출</span>
+                </button>
+            `;
+
+            const isDashboardActive = state.activeTab === 'dashboard';
+            const dashboardButton = `
+                <button onclick="switchTab('dashboard')"
+                    class="px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all border ${
+                        isDashboardActive
+                            ? 'bg-[#1B4332] text-white border-[#1B4332] shadow-xs'
+                            : 'bg-[#E8F3EE] text-[#2D6A4F] border-[#2D6A4F]/30'
+                    }">
+                    <span>👩‍🏫 지도사 모아보기 (${submittedRecords.length})</span>
+                </button>
+            `;
+
+            tabsEl.innerHTML = courseButtons + summaryButton + dashboardButton;
+        }
+
+        // 하단 보너스 버튼 업데이트
+        function renderBonusButton() {
+            const btn = document.getElementById('bonusToggleBtn');
+            if (state.bonusUnlocked) {
+                btn.className = 'flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 text-xs font-bold transition-all active:scale-95';
+                btn.innerHTML = `<span>🎀 매의 눈 보너스 획득 완료!</span>`;
+            } else {
+                btn.className = 'flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-dashed border-[#2D6A4F]/50 bg-[#E8F3EE]/60 text-[#2D6A4F] text-xs font-bold transition-all active:scale-95';
+                btn.innerHTML = `<span>🦅 매의 눈 원픽 발표 보너스</span>`;
+            }
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 메인 콘텐츠 렌더링 분기
+        function renderMainContent() {
+            const container = document.getElementById('mainContent');
+            if (state.activeTab === 'summary') {
+                container.innerHTML = renderSummaryAndRecipe();
+            } else if (state.activeTab === 'dashboard') {
+                container.innerHTML = renderCounselorDashboard();
+            } else {
+                container.innerHTML = renderCourseCard(state.activeTab);
+            }
+        }
+
+        // 개별 코스 점검 카드 렌더링
+        function renderCourseCard(courseIdx) {
+            const course = COURSES[courseIdx];
+            const courseState = state.courses[courseIdx];
+            const answeredCount = Object.keys(courseState.ratings).length;
+
+            const scaleLabels = [
+                { val: 1, text: '매우아님' },
+                { val: 2, text: '아님' },
+                { val: 3, text: '보통' },
+                { val: 4, text: '그렇다' },
+                { val: 5, text: '매우그렇다' }
+            ];
+
+            return `
+                <section class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200/80 space-y-5">
+                    <!-- 코스 헤더 -->
+                    <div class="flex items-start justify-between gap-3 pb-3 border-b border-stone-100">
+                        <div>
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#9B2226] text-white">
+                                    ${course.code}
+                                </span>
+                                <span class="text-xs font-semibold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
+                                    보상: ${course.rewardIcon} ${course.rewardName}
+                                </span>
+                            </div>
+                            <h2 class="font-jua text-2xl text-[#2B211E]">${course.name}</h2>
+                            <p class="text-xs text-stone-500 mt-0.5">${course.subtitle}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-xs font-bold ${courseState.completed ? 'text-[#2D6A4F]' : 'text-stone-400'}">
+                                ${courseState.completed ? '획득 완료' : `${answeredCount}/3 점검`}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 5점 척도 질문 리스트 -->
+                    <div class="space-y-4">
+                        ${course.questions.map((q, qIdx) => {
+                            const selectedVal = courseState.ratings[q.id] || 0;
+                            return `
+                                <div class="bg-[#FDF8F2] rounded-2xl p-3.5 border border-amber-100">
+                                    <div class="flex items-center gap-1.5 mb-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-[#2D6A4F] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                                            ${qIdx + 1}
+                                        </span>
+                                        <h3 class="text-sm font-bold text-[#2B211E]">${q.title}</h3>
+                                    </div>
+                                    <p class="text-xs text-stone-600 leading-relaxed mb-3">${q.text}</p>
+                                    <div class="grid grid-cols-5 gap-1.5">
+                                        ${scaleLabels.map(s => {
+                                            const active = selectedVal === s.val;
+                                            return `
+                                                <button type="button" onclick="setRating(${courseIdx}, '${q.id}', ${s.val})"
+                                                    class="py-2 px-1 rounded-xl border text-center transition-all active:scale-95 ${
+                                                        active
+                                                            ? 'bg-[#9B2226] text-white border-[#9B2226] font-bold shadow-xs'
+                                                            : 'bg-white text-stone-600 border-stone-200 hover:border-amber-300'
+                                                    }">
+                                                    <div class="text-sm font-bold leading-none mb-1">${s.val}</div>
+                                                    <div class="text-[10px] leading-none tracking-tighter opacity-90">${s.text}</div>
+                                                </button>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- 발견 위치 및 구체적 의견 입력 -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-[#2B211E]">
+                            ✍️ 발견 위치 및 구체적 개선 의견 <span class="text-[#9B2226]">(필수 또는 사진 첨부)</span>
+                        </label>
+                        <textarea rows="3"
+                            oninput="updateFeedback(${courseIdx}, this.value)"
+                            placeholder="${course.placeholder}"
+                            class="w-full rounded-2xl border border-stone-200 bg-stone-50/70 p-3 text-xs text-stone-800 focus:outline-none focus:border-[#2D6A4F] focus:bg-white transition">${courseState.feedback}</textarea>
+                    </div>
+
+                    <!-- 현장 사진 첨부 / 촬영 미리보기 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-[#2B211E]">📸 현장 인증샷 / 불편 포인트 촬영</span>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200 transition active:scale-95">
+                                <span>📷 사진 선택·촬영</span>
+                                <input type="file" accept="image/*" capture="environment" class="hidden"
+                                    onchange="handlePhotoUpload(${courseIdx}, event)" />
+                            </label>
+                        </div>
+                        ${courseState.photoDataUrl ? `
+                            <div class="relative rounded-2xl overflow-hidden border border-amber-200 bg-stone-100">
+                                <img src="${courseState.photoDataUrl}" alt="현장 기록 사진" class="w-full h-44 object-cover" />
+                                <div class="flex items-center justify-between bg-white/95 px-3 py-1.5 text-[11px] text-stone-600">
+                                    <span class="truncate max-w-[200px]">✅ ${courseState.photoName || '현장 인증 사진 첨부됨'}</span>
+                                    <button type="button" onclick="removePhoto(${courseIdx})" class="text-red-600 font-bold">삭제</button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="rounded-2xl border border-dashed border-stone-300 bg-stone-50/50 py-3 px-4 text-center text-[11px] text-stone-400">
+                                포스터 부착 인증샷이나 개선이 필요한 시설 사진을 첨부해 보세요
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- 미션 완료 및 재료 획득 버튼 -->
+                    <div class="pt-2">
+                        <button type="button" onclick="completeCourse(${courseIdx})"
+                            class="w-full py-3.5 rounded-2xl font-jua text-lg tracking-wide shadow-md transition-all active:scale-98 flex items-center justify-center gap-2 ${
+                                courseState.completed
+                                    ? 'bg-[#2D6A4F] text-white'
+                                    : 'bg-[#9B2226] text-white hover:bg-[#7F1D1D]'
+                            }">
+                            <span>${course.rewardIcon}</span>
+                            <span>${courseState.completed ? `${course.rewardName} 획득 완료! (수정 저장)` : `미션 완료하고 '${course.rewardName}' 받기`}</span>
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        // 점수 선택 처리
+        function setRating(courseIdx, qId, val) {
+            state.courses[courseIdx].ratings[qId] = val;
+            saveState();
+            renderMainContent();
+        }
+
+        // 의견 텍스트 업데이트
+        function updateFeedback(courseIdx, val) {
+            state.courses[courseIdx].feedback = val;
+            saveState();
+        }
+
+        // 사진 업로드 및 리사이징 미리보기
+        function handlePhotoUpload(courseIdx, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 720;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    state.courses[courseIdx].photoDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                    state.courses[courseIdx].photoName = file.name;
+                    saveState();
+                    renderMainContent();
+                    showToast('현장 사진이 기록되었습니다!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto(courseIdx) {
+            state.courses[courseIdx].photoDataUrl = null;
+            state.courses[courseIdx].photoName = '';
+            saveState();
+            renderMainContent();
+        }
+
+        // 코스 완료 검증 및 재료 잠금 해제
+        function completeCourse(courseIdx) {
+            const course = COURSES[courseIdx];
+            const cState = state.courses[courseIdx];
+            const answeredCount = Object.keys(cState.ratings).length;
+
+            if (answeredCount < course.questions.length) {
+                showToast(`점검 항목 ${course.questions.length}개를 모두 선택해 주세요! (${answeredCount}/${course.questions.length})`);
+                return;
+            }
+
+            if (!cState.feedback.trim() && !cState.photoDataUrl) {
+                showToast('구체적 개선 의견을 1줄 이상 적거나 현장 사진을 첨부해 주세요!');
+                return;
+            }
+
+            const wasAlreadyCompleted = cState.completed;
+            cState.completed = true;
+            saveState();
+            renderAll();
+
+            if (!wasAlreadyCompleted) {
+                triggerConfetti();
+                openRewardModal(course);
+            } else {
+                showToast(`${course.code} 점검 내용이 업데이트되었습니다.`);
+            }
+        }
+
+        // 보너스 미션 ('매의 눈 원픽') 토글
+        function toggleBonusMission() {
+            state.bonusUnlocked = !state.bonusUnlocked;
+            saveState();
+            renderInventoryBar();
+            renderBonusButton();
+            if (state.activeTab === 'summary') renderMainContent();
+
+            if (state.bonusUnlocked) {
+                triggerConfetti();
+                showToast('🎀 매의 눈 원픽 달성! 보너스 토핑(스페셜 엠엔엠즈·샤이니볼) 획득!');
+            } else {
+                showToast('보너스 미션 상태가 해제되었습니다.');
+            }
+        }
+
+        // 축하 모달 제어
+        function openRewardModal(course) {
+            document.getElementById('modalEmoji').textContent = course.rewardIcon;
+            document.getElementById('modalTitle').textContent = course.rewardName;
+            document.getElementById('modalDesc').textContent = course.rewardDesc;
+            const modal = document.getElementById('rewardModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRewardModal() {
+            const modal = document.getElementById('rewardModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            // 아직 완료하지 않은 다음 코스가 있으면 자동 이동
+            const nextIdx = state.courses.findIndex(c => !c.completed);
+            if (nextIdx !== -1) {
+                switchTab(nextIdx);
+            } else {
+                switchTab('summary');
+            }
+        }
+
+        // 시각적 꽃가루/베이킹 이모지 효과
+        function triggerConfetti() {
+            const emojis = ['🧁', '🍓', '✨', '🎄', '🎅', '🍫', '🎉'];
+            for (let i = 0; i < 18; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece text-2xl';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 90 + 5 + 'vw';
+                el.style.top = (Math.random() * 35 + 45) + 'vh';
+                el.style.animationDuration = (0.9 + Math.random() * 0.7) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1600);
+            }
+        }
+
+        // 토스트 알림
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            text.textContent = msg;
+            box.classList.remove('opacity-0');
+            box.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        // 레시피 선택 변경
+        function selectRecipe(type) {
+            state.selectedRecipe = type;
+            saveState();
+            renderMainContent();
+        }
+
+        // 최종 리포트 텍스트 생성
+        function generateReportText() {
+            const name = state.participantName || '미입력 위원';
+            const completedCount = state.courses.filter(c => c.completed).length;
+            const recipeLabel = state.selectedRecipe === 'santa' ? '산타컵케이크' : '트리사각케이크';
+
+            let lines = [
+                `[2026 제18기 청마을톡 12월 실내 모니터링 결과]`,
+                `• 점검위원: ${name}`,
+                `• 미션달성: 실내 ${completedCount}/4코스 완료 ${state.bonusUnlocked ? '(+매의 눈 보너스 달성🎀)' : ''}`,
+                `• 선택베이킹: ${recipeLabel}`,
+                `----------------------------------------`
+            ];
+
+            COURSES.forEach((course, idx) => {
+                const cState = state.courses[idx];
+                const scores = course.questions.map((q, i) => `${i + 1}번:${cState.ratings[q.id] || '-'}점`).join(', ');
+                lines.push(`[${course.code}] ${course.name} (${cState.completed ? '완료' : '미완료'})`);
+                lines.push(`- 항목점수: ${scores}`);
+                lines.push(`- 개선의견: ${cState.feedback.trim() ? cState.feedback.trim() : '(특이사항 없음)'}`);
+                if (cState.photoDataUrl) {
+                    lines.push(`- 현장사진: 촬영 첨부 완료`);
+                }
+                lines.push(``);
+            });
+
+            return lines.join('\n').trim();
+        }
+
+        // 클립보드 복사
+        function copyReport() {
+            const text = generateReportText();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('📋 모니터링 결과 리포트가 복사되었습니다! 단톡방에 붙여넣기 하세요.');
+                }).catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('📋 모니터링 결과 리포트가 복사되었습니다!');
+        }
+
+        // 전체 초기화 (인라인 확인)
+        let resetConfirmPending = false;
+        function handleResetClick() {
+            if (!resetConfirmPending) {
+                resetConfirmPending = true;
+                showToast('⚠️ 한 번 더 누르면 모든 점검 기록이 초기화됩니다.');
+                renderMainContent();
+                setTimeout(() => {
+                    resetConfirmPending = false;
+                    if (state.activeTab === 'summary') renderMainContent();
+                }, 3500);
+            } else {
+                localStorage.removeItem('cheongmaeultalk_dec_2026');
+                state.participantName = '';
+                state.bonusUnlocked = false;
+                state.courses = COURSES.map(() => ({
+                    completed: false,
+                    ratings: {},
+                    feedback: '',
+                    photoDataUrl: null,
+                    photoName: ''
+                }));
+                document.getElementById('participantName').value = '';
+                resetConfirmPending = false;
+                switchTab(0);
+                showToast('기록이 초기화되었습니다.');
+            }
+        }
+
+        // 최종 요약 & 레시피 카드 뷰 렌더링
+        function renderSummaryAndRecipe() {
+            const completedCount = state.courses.filter(c => c.completed).length;
+            const isSanta = state.selectedRecipe === 'santa';
+
+            const santaSteps = [
+                { step: '1', title: '무스링 준비 & 시트 찍기', desc: '무스링 두 개를 감아 큰원·작은원을 만들고, 레드벨벳 시트에서 작은원·큰원 시트를 각각 찍어냅니다.' },
+                { step: '2', title: '시럽 적시기 & 1단 쌓기', desc: '잘라진 작은원 시트 윗면에 시럽을 골고루 적셔 플라스틱 컵 바닥에 넣어줍니다.' },
+                { step: '3', title: '생크림 & 큰 시트 층 쌓기', desc: '생크림을 짤주머니에 담아 [작은시트 → 생크림 → 큰시트 → 생크림] 순으로 공기층 없이 채웁니다.' },
+                { step: '4', title: '윗면 다듬기 & 산타 얼굴 꾸미기', desc: '남은 무스링 조각으로 윗면을 평평하게 다듬은 뒤, 남은 시트 부스러기로 산타 모자를, 샤이니볼(다크·레드)과 생크림으로 눈·코·수염을 장식합니다!' }
+            ];
+
+            const treeSteps = [
+                { step: '1', title: '녹차크림 & 생크림 짤주머니 준비', desc: '온탑생크림 일부에 녹차레진을 섞어 트리용 녹차크림 짤주머니를 만들고, 나머지 생크림도 짤주머니에 담습니다.' },
+                { step: '2', title: '레드벨벳 삼각 시트 배치 & 시럽', desc: '5등분된 삼각 시트 3조각 중 2장을 사각 용기 바닥에 깔고, 시럽 1개를 골고루 흩뿌려 촉촉하게 만듭니다.' },
+                { step: '3', title: '생크림 샌드 & 나머지 시트 올리기', desc: '생크림을 반만 짜서 바른 뒤 남은 시트 1장을 손으로 떼어 올리고, 나머지 생크림으로 윗면을 평평하게 덮습니다.' },
+                { step: '4', title: '크리스마스 트리 데코 완성', desc: '녹차크림으로 가운데 트리 나무 모양을 그리고, 크림펜(레드·그린), 눈꽃스프링클, 엠엔엠즈로 화려하게 장식합니다!' }
+            ];
+
+            const currentSteps = isSanta ? santaSteps : treeSteps;
+
+            return `
+                <div class="space-y-5">
+                    <!-- 획득 재료 종합 카드 -->
+                    <section class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="font-jua text-xl text-[#2B211E]">🎒 획득한 베이킹 재료 현황</h2>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${
+                                completedCount === 4 ? 'bg-[#E8F3EE] text-[#2D6A4F]' : 'bg-amber-100 text-amber-800'
+                            }">
+                                ${completedCount === 4 ? '모든 재료 수집 완료!' : `${4 - completedCount}개 코스 남음`}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            ${COURSES.map((c, idx) => {
+                                const done = state.courses[idx].completed;
+                                return `
+                                    <div onclick="switchTab(${idx})" class="cursor-pointer p-2.5 rounded-2xl border flex items-center gap-2.5 transition ${
+                                        done ? 'bg-[#FCEEEA]/70 border-[#9B2226]/30' : 'bg-stone-50 border-stone-200 opacity-60'
+                                    }">
+                                        <span class="text-2xl ${done ? '' : 'grayscale'}">${c.rewardIcon}</span>
+                                        <div class="min-w-0">
+                                            <div class="text-[10px] font-bold text-stone-400">${c.code} · ${c.name}</div>
+                                            <div class="text-xs font-bold truncate ${done ? 'text-[#9B2226]' : 'text-stone-500'}">
+                                                ${done ? c.rewardName : '미획득 (눌러서 이동)'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="p-2.5 rounded-2xl border flex items-center justify-between ${
+                            state.bonusUnlocked ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-stone-50 border-stone-200 text-stone-400'
+                        }">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl ${state.bonusUnlocked ? '' : 'grayscale'}">🎀</span>
+                                <span class="text-xs font-bold">매의 눈 보너스: 스페셜 엠엔엠즈·샤이니볼 추가</span>
+                            </div>
+                            <span class="text-[11px] font-bold">${state.bonusUnlocked ? '획득됨' : '미획득'}</span>
+                        </div>
+                    </section>
+
+                    <!-- 베이킹 레시피 가이드 카드 -->
+                    <section class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200">
+                        <div class="mb-3">
+                            <span class="text-[11px] font-bold text-[#2D6A4F]">🧁 프로그램실 복귀 후 베이킹 가이드</span>
+                            <h2 class="font-jua text-xl text-[#2B211E]">나만의 크리스마스 케이크 만들기</h2>
+                        </div>
+
+                        <!-- 메뉴 선택 토글 -->
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-[#FDF8F2] rounded-2xl border border-amber-200/80 mb-4">
+                            <button type="button" onclick="selectRecipe('santa')"
+                                class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                                    isSanta ? 'bg-[#9B2226] text-white shadow-xs' : 'text-stone-600'
+                                }">
+                                <span>🎅</span>
+                                <span>산타컵케이크</span>
+                            </button>
+                            <button type="button" onclick="selectRecipe('tree')"
+                                class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                                    !isSanta ? 'bg-[#2D6A4F] text-white shadow-xs' : 'text-stone-600'
+                                }">
+                                <span>🎄</span>
+                                <span>트리사각케이크</span>
+                            </button>
+                        </div>
+
+                        <!-- 레시피 단계별 안내 -->
+                        <div class="space-y-2.5">
+                            ${currentSteps.map(s => `
+                                <div class="flex items-start gap-3 p-3 rounded-2xl bg-[#FDF8F2] border border-amber-100">
+                                    <span class="w-6 h-6 rounded-full ${isSanta ? 'bg-[#9B2226]' : 'bg-[#2D6A4F]'} text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                        ${s.step}
+                                    </span>
+                                    <div>
+                                        <h3 class="text-xs font-bold text-[#2B211E] mb-0.5">${s.title}</h3>
+                                        <p class="text-xs text-stone-600 leading-relaxed">${s.desc}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <p class="text-[11px] text-stone-400 mt-3 text-center">
+                            ※ 완성된 케이크는 냉장 3~4일 보관 가능하며, 만들기 전 꼭 손을 깨끗이 씻어주세요!
+                        </p>
+                    </section>
+
+                    <!-- 지도사 제출용 결과 리포트 복사 카드 -->
+                    <section class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-jua text-xl text-[#2B211E]">📋 모니터링 결과 제출 & 모아보기</h2>
+                            <button type="button" onclick="handleResetClick()"
+                                class="text-[11px] px-2.5 py-1 rounded-lg border ${
+                                    resetConfirmPending ? 'border-red-500 bg-red-50 text-red-600 font-bold' : 'border-stone-200 text-stone-400'
+                                }">
+                                ${resetConfirmPending ? '정말 초기화할까요?' : '초기화'}
+                            </button>
+                        </div>
+
+                        <pre class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-[11px] text-stone-700 whitespace-pre-wrap font-sans leading-relaxed max-h-60 overflow-y-auto">${generateReportText()}</pre>
+
+                        <button type="button" onclick="submitMonitoringResult()" ${isSubmittingResult ? 'disabled' : ''}
+                            class="w-full py-3.5 rounded-2xl bg-[#9B2226] text-white font-jua text-lg shadow-md hover:bg-[#7F1D1D] disabled:opacity-60 transition active:scale-98 flex items-center justify-center gap-2">
+                            <span>🚀 ${isSubmittingResult ? '지도사 모아보기로 전송 중...' : '제출하기 (지도사 모아보기에 저장)'}</span>
+                        </button>
+
+                        <button type="button" onclick="copyReport()"
+                            class="w-full py-3 rounded-2xl bg-[#2D6A4F] text-white font-bold text-xs shadow-xs hover:bg-[#1B4332] transition active:scale-98 flex items-center justify-center gap-1.5">
+                            <span>📋 텍스트 복사하기 (단톡방 백업용)</span>
+                        </button>
+                    </section>
+                </div>
+            `;
+        }
+
+        // 지도사 모아보기 (전체 제출 현황) 대시보드 렌더링
+        function renderCounselorDashboard() {
+            const totalSubs = submittedRecords.length;
+            const avgAllScore = totalSubs > 0
+                ? (submittedRecords.reduce((acc, r) => acc + (Number(r.overallAvg) || 0), 0) / totalSubs).toFixed(1)
+                : '-';
+
+            return `
+                <div class="space-y-4">
+                    <section class="bg-white rounded-3xl p-5 shadow-sm border border-amber-200">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <span class="text-[11px] font-bold text-[#2D6A4F]">실시간 클라우드 동기화</span>
+                                <h2 class="font-jua text-2xl text-[#2B211E]">👩‍🏫 지도사 모아보기 (전체 제출 현황)</h2>
+                            </div>
+                            <button type="button" onclick="copyAllDashboardSummary()"
+                                class="px-3 py-2 rounded-xl bg-[#2D6A4F] text-white text-xs font-bold shadow-xs hover:bg-[#1B4332] transition active:scale-95 shrink-0">
+                                📋 전체 요약 복사
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-[#FDF8F2] border border-amber-200/80 rounded-2xl p-3">
+                                <div class="text-[11px] text-stone-500 font-semibold">제출 인원</div>
+                                <div class="font-jua text-xl text-[#9B2226] mt-0.5">${totalSubs} / 5명</div>
+                            </div>
+                            <div class="bg-[#FDF8F2] border border-amber-200/80 rounded-2xl p-3">
+                                <div class="text-[11px] text-stone-500 font-semibold">전체 평균 점수</div>
+                                <div class="font-jua text-xl text-[#2D6A4F] mt-0.5">${avgAllScore}${avgAllScore !== '-' ? '점' : ''}</div>
+                            </div>
+                            <div class="bg-[#FDF8F2] border border-amber-200/80 rounded-2xl p-3">
+                                <div class="text-[11px] text-stone-500 font-semibold">보너스 달성</div>
+                                <div class="font-jua text-xl text-amber-700 mt-0.5">${submittedRecords.filter(r => r.bonusUnlocked).length}명</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    ${totalSubs === 0 ? `
+                        <div class="bg-white rounded-3xl p-8 text-center border border-amber-200/80 shadow-xs">
+                            <div class="text-4xl mb-2">📭</div>
+                            <p class="text-sm font-bold text-stone-700 mb-1">아직 제출된 모니터링 결과가 없습니다.</p>
+                            <p class="text-xs text-stone-400">위원들이 1~4코스를 마치고 [레시피·제출] 탭에서 제출하기를 누르면 이곳에 실시간으로 모여요!</p>
+                        </div>
+                    ` : `
+                        <div class="space-y-3">
+                            ${submittedRecords.map((rec) => {
+                                const isExpanded = expandedRecordId === rec.id;
+                                const timeLabel = formatSubmittedTime(rec.submittedAtMs);
+                                return `
+                                    <article class="bg-white rounded-3xl p-4 shadow-sm border border-amber-200/90 space-y-3">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div>
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="font-jua text-lg text-[#9B2226]">${escapeHtml(rec.participantName || '이름 미입력')}</span>
+                                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E8F3EE] text-[#2D6A4F]">
+                                                        재료 ${rec.ingredientsCount || 0}/5
+                                                    </span>
+                                                    ${rec.bonusUnlocked ? `
+                                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                                            🎀 매의 눈 보너스
+                                                        </span>
+                                                    ` : ''}
+                                                </div>
+                                                <div class="text-[11px] text-stone-400 mt-0.5">
+                                                    제출시각: ${timeLabel} · 메뉴: ${rec.selectedRecipe === 'tree' ? '🎄 트리사각케이크' : '🎅 산타컵케이크'} · 평균 ${rec.overallAvg || '-'}점
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <button type="button" onclick="toggleRecordDetail('${rec.id}')"
+                                                    class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+                                                    ${isExpanded ? '접기' : '상세보기'}
+                                                </button>
+                                                <button type="button" onclick="deleteSubmittedRecord('${rec.id}')"
+                                                    class="px-2.5 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-bold hover:bg-red-100 transition">
+                                                    삭제
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- 코스별 요약 미리보기 -->
+                                        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                                            ${(rec.courseSummaries || []).map(cs => `
+                                                <div class="bg-[#FDF8F2] border border-amber-100 rounded-xl px-2.5 py-1.5">
+                                                    <div class="font-bold text-[#2B211E] flex justify-between">
+                                                        <span>${escapeHtml(cs.code)} ${escapeHtml(cs.name)}</span>
+                                                        <span class="text-[#2D6A4F]">${cs.avgScore || '-'}점</span>
+                                                    </div>
+                                                    <div class="text-stone-500 truncate mt-0.5">
+                                                        ${escapeHtml(cs.feedback || (cs.hasPhoto ? '📷 현장 사진 첨부' : '의견 없음'))}
+                                                    </div>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+
+                                        ${isExpanded ? renderExpandedRecordDetail(rec) : ''}
+                                    </article>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderExpandedRecordDetail(rec) {
+            return `
+                <div class="pt-3 border-t border-stone-100 space-y-3">
+                    ${(rec.courseSummaries || []).map(cs => `
+                        <div class="bg-stone-50/80 rounded-2xl p-3 border border-stone-200/70 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#9B2226]">[${escapeHtml(cs.code)}] ${escapeHtml(cs.name)}</span>
+                                <span class="text-xs font-bold text-[#2D6A4F]">평균 ${cs.avgScore || '-'}점 · 보상: ${escapeHtml(cs.rewardName)}</span>
+                            </div>
+                            <div class="text-[11px] text-stone-500">
+                                문항별 점수: ${escapeHtml(cs.scoresText || '-')}
+                            </div>
+                            <div class="text-xs text-stone-700 bg-white rounded-xl p-2.5 border border-stone-100">
+                                <span class="font-bold text-stone-800">발견 위치 및 의견:</span> ${escapeHtml(cs.feedback || '(작성된 의견 없음)')}
+                            </div>
+                            ${cs.photoDataUrl ? `
+                                <div class="pt-1">
+                                    <img src="${cs.photoDataUrl}" alt="${escapeHtml(cs.code)} 현장사진" class="w-full max-h-56 object-cover rounded-xl border border-amber-200" />
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // 앱 시작 (Firebase 인증 및 실시간 구독 초기화)
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            initCloudMonitoringSync();
+        });
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 전역 공유 상태
+        window.submittedRecords = window.submittedRecords || [];
+        window.expandedRecordId = null;
+        window.isSubmittingResult = false;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let appId = 'cheongmaeultalk-dec-2026';
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+        window.escapeHtml = escapeHtml;
+
+        window.formatSubmittedTime = function(ms) {
+            if (!ms) return '방금 전';
+            try {
+                const d = new Date(Number(ms));
+                return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            } catch (e) {
+                return '방금 전';
+            }
+        };
+
+        window.toggleRecordDetail = function(recordId) {
+            window.expandedRecordId = window.expandedRecordId === recordId ? null : recordId;
+            if (state.activeTab === 'dashboard') renderMainContent();
+        };
+
+        function buildSubmissionPayload() {
+            const nameInputEl = document.getElementById('participantName');
+            const nameVal = (nameInputEl ? nameInputEl.value : state.participantName || '').trim() || '이름 미입력 위원';
+            state.participantName = nameVal;
+            saveState();
+
+            let allRatings = [];
+            const courseSummaries = COURSES.map((course, idx) => {
+                const cState = state.courses[idx];
+                const vals = course.questions
+                    .map(q => cState.ratings[q.id])
+                    .filter(v => typeof v === 'number');
+                allRatings = allRatings.concat(vals);
+
+                const avgScore = vals.length > 0
+                    ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)
+                    : '-';
+
+                const scoresText = course.questions
+                    .map((q, qIdx) => `${qIdx + 1}번:${cState.ratings[q.id] || '-'}점`)
+                    .join(', ');
+
+                return {
+                    code: course.code,
+                    name: course.name,
+                    rewardName: course.rewardName,
+                    completed: Boolean(cState.completed),
+                    avgScore,
+                    scoresText,
+                    feedback: (cState.feedback || '').trim(),
+                    hasPhoto: Boolean(cState.photoDataUrl),
+                    photoDataUrl: cState.photoDataUrl || null
+                };
+            });
+
+            const overallAvg = allRatings.length > 0
+                ? (allRatings.reduce((a, b) => a + b, 0) / allRatings.length).toFixed(1)
+                : '-';
+
+            const completedCoursesCount = state.courses.filter(c => c.completed).length;
+            const ingredientsCount = completedCoursesCount + (state.bonusUnlocked ? 1 : 0);
+
+            return {
+                participantName: nameVal,
+                selectedRecipe: state.selectedRecipe || 'santa',
+                bonusUnlocked: Boolean(state.bonusUnlocked),
+                completedCoursesCount,
+                ingredientsCount,
+                overallAvg,
+                submittedAtMs: Date.now(),
+                courseSummaries
+            };
+        }
+
+        window.submitMonitoringResult = async function() {
+            if (!db || !currentUser) {
+                showToast('연결 상태를 확인 중입니다. 잠시 후 다시 눌러주세요.');
+                return;
+            }
+            if (window.isSubmittingResult) return;
+
+            const payload = buildSubmissionPayload();
+            window.isSubmittingResult = true;
+            if (state.activeTab === 'summary') renderMainContent();
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'monitoring_submissions_dec_2026');
+                const docRef = await addDoc(colRef, payload);
+                window.expandedRecordId = docRef.id;
+                triggerConfetti();
+                showToast('제출 완료! 지도사 모아보기 화면에 전송되었습니다');
+                switchTab('dashboard');
+            } catch (err) {
+                console.error('제출 저장 오류:', err);
+                showToast('제출 중 오류가 발생했습니다. 다시 시도해 주세요.');
+            } finally {
+                window.isSubmittingResult = false;
+                if (state.activeTab === 'summary' || state.activeTab === 'dashboard') {
+                    renderMainContent();
+                }
+            }
+        };
+
+        window.deleteSubmittedRecord = async function(recordId) {
+            if (!db || !currentUser || !recordId) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'monitoring_submissions_dec_2026', recordId);
+                await deleteDoc(docRef);
+                if (window.expandedRecordId === recordId) {
+                    window.expandedRecordId = null;
+                }
+                showToast('제출 항목이 삭제되었습니다.');
+            } catch (err) {
+                console.error('삭제 오류:', err);
+                showToast('삭제 중 문제가 발생했습니다.');
+            }
+        };
+
+        window.copyAllDashboardSummary = function() {
+            if (!window.submittedRecords.length) {
+                showToast('복사할 제출 내역이 아직 없습니다.');
+                return;
+            }
+            const lines = [
+                `[2026 제18기 청마을톡 12월 실내 모니터링 전체 요약 (${window.submittedRecords.length}명 제출)]`,
+                `========================================`
+            ];
+            window.submittedRecords.forEach((rec, i) => {
+                lines.push(`${i + 1}. ${rec.participantName || '미입력'} (평균 ${rec.overallAvg || '-'}점 · 재료 ${rec.ingredientsCount || 0}/5 · ${rec.selectedRecipe === 'tree' ? '트리사각' : '산타컵'})`);
+                (rec.courseSummaries || []).forEach(cs => {
+                    lines.push(`   - ${cs.code} ${cs.name} [${cs.avgScore}점]: ${cs.feedback || '의견 없음'}${cs.hasPhoto ? ' (사진첨부)' : ''}`);
+                });
+                lines.push(``);
+            });
+            const fullText = lines.join('\n').trim();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullText).then(() => {
+                    showToast('📋 전체 제출 요약이 복사되었습니다!');
+                }).catch(() => fallbackCopy(fullText));
+            } else {
+                fallbackCopy(fullText);
+            }
+        };
+
+        window.initCloudMonitoringSync = async function() {
+            try {
+                appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'cheongmaeultalk-dec-2026';
+                const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
+                if (!rawConfig) {
+                    console.warn('Firebase 설정이 없어 로컬 모드로만 동작합니다.');
+                    return;
+                }
+                const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'monitoring_submissions_dec_2026');
+                onSnapshot(
+                    colRef,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        list.sort((a, b) => (Number(b.submittedAtMs) || 0) - (Number(a.submittedAtMs) || 0));
+                        window.submittedRecords = list;
+                        renderTabs();
+                        if (state.activeTab === 'dashboard') {
+                            renderMainContent();
+                        }
+                    },
+                    (err) => {
+                        console.error('실시간 제출 목록 구독 오류:', err);
+                    }
+                );
+            } catch (err) {
+                console.error('클라우드 모니터링 초기화 실패:', err);
+            }
+        };
+    </script>
+</body>
+</html>
